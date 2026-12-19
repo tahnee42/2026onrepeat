@@ -60,6 +60,7 @@
         <div class="artist">${esc(s.artist)}</div>
         <div class="bubble" style="box-shadow:8px 8px 0 ${s.accent}"><p>${esc(s.why)}</p></div>
         <div class="chips">${s.tags.map((t) => `<span class="chip" style="background:${s.sticker === '#FFF6E5' ? '#FFD23F' : s.sticker}">${esc(t)}</span>`).join('')}</div>
+        ${s.fact ? `<div class="fact" style="border-color:${s.accent}"><span class="fact-label" style="background:${s.accent};color:${isDarkHex(s.accent) ? '#FFFFFF' : '#1A1A1A'}">Did you know?</span><p>${esc(s.fact)}</p></div>` : ''}
         <div class="grow"></div>
         <div class="row" style="align-items:flex-end">
           ${doodle(s.accent)}
