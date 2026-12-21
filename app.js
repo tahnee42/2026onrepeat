@@ -123,7 +123,7 @@
       </ol>
       ${listenLinks()}
       <div class="row" style="justify-content:flex-start">
-        <button class="back" type="button" data-go="${idx - 1}" aria-label="${t().prev}">${backArrow}</button>
+        <button class="back-btn" type="button" data-go="${idx - 1}" aria-label="${t().prev}">${backArrow}</button>
         <button class="pill-btn" type="button" data-go="0">${replay} ${t().again}</button>
       </div>
       <div class="spacer"></div>
@@ -211,30 +211,34 @@
       { uri: 'spotify:track:' + songs[0].spotify, width: '100%', height: 80 },
       (ctrl) => {
         player.ctrl = ctrl; player.uri = 'spotify:track:' + songs[0].spotify; player.paused = true; player.lastSlide = current;
-        ctrl.addListener('playback_update', (e) => { if (e && e.data) player.paused = e.data.isPaused; });
+        ctrl.addListener('playback_update', (e) => { if (e && e.data) { player.paused = e.data.isPaused; if (e.data.duration) loaded(); } });
+        ctrl.addListener('ready', loaded);
         phone.classList.add('has-player'); placePlayer();
       });
   };
   function songOfSlide(i) { const k = slides[i]; return k && (k.kind === 'art' || k.kind === 'why') ? k.song : null; }
+  function loaded() { clearTimeout(player.loadTimer); phone.classList.remove('player-loading'); }
   function placePlayer() {
     if (!player.ctrl) return;
     const sl = slides[current];
     const song = songOfSlide(current);
     const show = sl && sl.kind === 'art';
-    // On the story slide the mini player stays visible, so you can see how far the song is
-    const showWhy = sl && sl.kind === 'why' && song && 'spotify:track:' + song.spotify === player.uri;
     const uri = song && song.spotify ? 'spotify:track:' + song.spotify : null;
+    // On the story slide the mini player stays visible too, so you can see how far the song is
+    const showWhy = sl && sl.kind === 'why' && !!uri;
     const entering = player.lastSlide !== current;
     player.lastSlide = current;
-    if (show && uri && uri !== player.uri) {
+    if (uri && uri !== player.uri) {
+      // A different song (also when going back): load it and start it
       player.ctrl.loadUri(uri); player.uri = uri; player.paused = true;
-      // Start the new song as soon as it has loaded (browsers allow this after a tap)
-      if (entering && userTapped) setTimeout(() => { if (slides[current].kind === 'art' && player.uri === uri) { try { player.ctrl.play(); } catch (e) {} } }, 800);
+      // Hide the embed while Spotify swaps the track (it is black for a moment)
+      phone.classList.add('player-loading');
+      clearTimeout(player.loadTimer); player.loadTimer = setTimeout(loaded, 3000);
+      if (userTapped) setTimeout(() => { if (player.uri === uri) { try { player.ctrl.play(); } catch (e) {} } }, 800);
     } else if (show && entering && userTapped && player.paused) {
       try { player.ctrl.play(); } catch (e) {}
     }
-    // Keep playing on the story slide of the same song; stop anywhere else
-    if (!song || uri !== player.uri) { try { player.ctrl.pause(); } catch (e) {} }
+    if (!uri) { try { player.ctrl.pause(); } catch (e) {} }
     player.wrap.classList.toggle('on', !!(show || showWhy));
     if (show || showWhy) {
       const card = els[current].querySelector(show ? '.title-card' : '.player-slot');

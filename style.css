@@ -135,14 +135,14 @@ button { font-family: inherit; }
   z-index: 6;
 }
 .next.light { background: var(--cream); color: var(--ink); }
-.back {
+.back-btn {
   flex: none; width: 50px; height: 50px; border-radius: 50%; border: 3px solid var(--ink);
   background: #FFFFFF; color: var(--ink); display: flex; align-items: center; justify-content: center;
   cursor: pointer; position: relative; z-index: 6; padding: 0;
 }
-.back.light { background: transparent; color: #FFFFFF; border-color: #FFFFFF; }
-.back svg { width: 22px; height: 22px; }
-.back:focus-visible { outline: 3px solid #3A5BFF; outline-offset: 3px; }
+.back-btn.light { background: transparent; color: #FFFFFF; border-color: #FFFFFF; }
+.back-btn svg { width: 22px; height: 22px; }
+.back-btn:focus-visible { outline: 3px solid #3A5BFF; outline-offset: 3px; }
 .row-end { align-items: flex-end; }
 .next svg { width: 24px; height: 24px; }
 .next:focus-visible, .pill-btn:focus-visible { outline: 3px solid #3A5BFF; outline-offset: 3px; }
@@ -377,3 +377,7 @@ button { font-family: inherit; }
 .player-slot { flex: 1; min-width: 0; height: 84px; display: flex; align-items: flex-end; justify-content: center; margin: 0 6px 0 0; }
 .phone.has-player .why .player-slot > * { visibility: hidden; }
 .art-slide .card-col { margin-right: 6px; }
+/* While a new track loads, show the title card instead of a black box */
+.phone.player-loading .player-wrap { opacity: 0; }
+.phone.has-player.player-loading .art-slide .title-card { visibility: visible; }
+.phone.has-player.player-loading .why .player-slot > * { visibility: visible; }
