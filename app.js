@@ -6,6 +6,7 @@
 
   const arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
   const headphones = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/></svg>';
+  const backArrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
   const replay = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg>';
 
   // ---- Language (English / German) ----
@@ -93,6 +94,7 @@
         </div>
         <div class="art">${ART[sl.n]()}</div>
         <div class="row-end">
+          <button class="back${s.dark ? ' light' : ''}" type="button" data-go="${idx - 1}" aria-label="${t().prev}">${backArrow}</button>
           <div class="card-col">
             ${s.badge ? `<span class="badge">★ ${esc(pick(s, 'badge'))}</span>` : ''}
             <div class="title-card">
@@ -115,6 +117,7 @@
         ${s.fact ? `<div class="fact" style="border-color:${s.accent}"><span class="fact-label" style="background:${s.accent};color:${isDarkHex(s.accent) ? '#FFFFFF' : '#1A1A1A'}">${t().fact}</span><p>${esc(pick(s, 'fact'))}</p></div>` : ''}
         <div class="grow"></div>
         <div class="row" style="align-items:flex-end">
+          <button class="back" type="button" data-go="${idx - 1}" aria-label="${t().prev}">${backArrow}</button>
           ${doodle(s.accent)}
           <button class="next" type="button" data-go="${idx + 1}" aria-label="${t().next}">${arrow}</button>
         </div>
@@ -130,7 +133,10 @@
         ${songs.map((s, i) => `<li><button type="button" data-go="${1 + i * 2}"><span class="num" style="background:${colors[i % colors.length]}">${i + 1}</span><span><span class="t">${esc(s.title)}</span><span class="a">${esc(pick(s, 'artist'))}</span></span></button></li>`).join('')}
       </ol>
       ${listenLinks()}
-      <button class="pill-btn" type="button" data-go="0">${replay} ${t().again}</button>
+      <div class="row" style="justify-content:flex-start">
+        <button class="back" type="button" data-go="${idx - 1}" aria-label="${t().prev}">${backArrow}</button>
+        <button class="pill-btn" type="button" data-go="0">${replay} ${t().again}</button>
+      </div>
       <div class="spacer"></div>
     </section>`;
   }
@@ -297,7 +303,11 @@
   window.onSpotifyIframeApiReady = (api) => {
     api.createController(document.getElementById('spotify-embed'),
       { uri: 'spotify:track:' + songs[0].spotify, width: '100%', height: 80 },
-      (ctrl) => { player.ctrl = ctrl; player.uri = 'spotify:track:' + songs[0].spotify; phone.classList.add('has-player'); placePlayer(); });
+      (ctrl) => {
+        player.ctrl = ctrl; player.uri = 'spotify:track:' + songs[0].spotify; player.paused = true; player.lastSlide = current;
+        ctrl.addListener('playback_update', (e) => { if (e && e.data) player.paused = e.data.isPaused; });
+        phone.classList.add('has-player'); placePlayer();
+      });
   };
   function songOfSlide(i) { const k = slides[i]; return k && (k.kind === 'art' || k.kind === 'why') ? k.song : null; }
   function placePlayer() {
@@ -306,7 +316,15 @@
     const song = songOfSlide(current);
     const show = sl && sl.kind === 'art' && !along.on;
     const uri = song && song.spotify ? 'spotify:track:' + song.spotify : null;
-    if (show && uri && uri !== player.uri) { player.ctrl.loadUri(uri); player.uri = uri; }
+    const entering = player.lastSlide !== current;
+    player.lastSlide = current;
+    if (show && uri && uri !== player.uri) {
+      player.ctrl.loadUri(uri); player.uri = uri; player.paused = true;
+      // Start the new song as soon as it has loaded (browsers allow this after a tap)
+      if (entering && userTapped) setTimeout(() => { if (slides[current].kind === 'art' && player.uri === uri) { try { player.ctrl.play(); } catch (e) {} } }, 800);
+    } else if (show && entering && userTapped && player.paused) {
+      try { player.ctrl.play(); } catch (e) {}
+    }
     // Keep playing on the story slide of the same song; stop anywhere else
     if (!song || uri !== player.uri || along.on) { try { player.ctrl.pause(); } catch (e) {} }
     player.wrap.classList.toggle('on', !!show);
@@ -320,6 +338,9 @@
     }
   }
   window.addEventListener('resize', () => placePlayer());
+
+  let userTapped = false;
+  ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => document.addEventListener(ev, () => { userTapped = true; }, { capture: true, passive: true }));
 
   const next = () => go(current + 1);
   const prev = () => go(current - 1);
