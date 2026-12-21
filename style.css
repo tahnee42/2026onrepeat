@@ -383,3 +383,7 @@ button { font-family: inherit; }
 .player-wrap.on { visibility: visible; pointer-events: auto; }
 .player-wrap iframe { display: block; border: 0; }
 .phone.has-player .art-slide .title-card { visibility: hidden; min-height: 84px; }
+
+/* Mini player slot on the story slides */
+.player-slot { flex: 1; min-width: 0; height: 84px; display: flex; align-items: flex-end; justify-content: center; margin: 0 10px; }
+.phone.has-player .why .player-slot > * { visibility: hidden; }

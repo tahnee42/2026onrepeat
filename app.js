@@ -111,7 +111,7 @@
         <div class="grow"></div>
         <div class="row" style="align-items:flex-end">
           <button class="back" type="button" data-go="${idx - 1}" aria-label="${t().prev}">${backArrow}</button>
-          ${doodle(s.accent)}
+          <div class="player-slot">${doodle(s.accent)}</div>
           <button class="next" type="button" data-go="${idx + 1}" aria-label="${t().next}">${arrow}</button>
         </div>
       </section>`;
@@ -221,6 +221,8 @@
     const sl = slides[current];
     const song = songOfSlide(current);
     const show = sl && sl.kind === 'art';
+    // On the story slide the mini player stays visible, so you can see how far the song is
+    const showWhy = sl && sl.kind === 'why' && song && 'spotify:track:' + song.spotify === player.uri;
     const uri = song && song.spotify ? 'spotify:track:' + song.spotify : null;
     const entering = player.lastSlide !== current;
     player.lastSlide = current;
@@ -233,17 +235,18 @@
     }
     // Keep playing on the story slide of the same song; stop anywhere else
     if (!song || uri !== player.uri) { try { player.ctrl.pause(); } catch (e) {} }
-    player.wrap.classList.toggle('on', !!show);
-    if (show) {
-      const card = els[current].querySelector('.title-card');
+    player.wrap.classList.toggle('on', !!(show || showWhy));
+    if (show || showWhy) {
+      const card = els[current].querySelector(show ? '.title-card' : '.player-slot');
       if (card) {
         player.wrap.style.left = card.offsetLeft + 'px';
         player.wrap.style.width = card.offsetWidth + 'px';
-        player.wrap.style.top = (card.offsetTop + card.offsetHeight - 84) + 'px';
+        player.wrap.style.top = (card.offsetTop + card.offsetHeight - 84 - els[current].scrollTop) + 'px';
       }
     }
   }
   window.addEventListener('resize', () => placePlayer());
+  host.addEventListener('scroll', () => placePlayer(), true);
 
   let userTapped = false;
   ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => document.addEventListener(ev, () => { userTapped = true; }, { capture: true, passive: true }));
