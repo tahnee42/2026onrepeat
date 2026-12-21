@@ -87,7 +87,6 @@
         </div>
         <div class="art">${ART[sl.n]()}</div>
         <div class="row-end">
-          <button class="back${s.dark ? ' light' : ''}" type="button" data-go="${idx - 1}" aria-label="${t().prev}">${backArrow}</button>
           <div class="card-col">
             ${s.badge ? `<span class="badge">★ ${esc(pick(s, 'badge'))}</span>` : ''}
             <div class="title-card">
@@ -95,7 +94,6 @@
               <div class="a">${esc(pick(s, 'artist'))}</div>
             </div>
           </div>
-          <button class="next${s.dark ? ' light' : ''}" type="button" data-go="${idx + 1}" aria-label="${t().next}">${arrow}</button>
         </div>
       </section>`;
     }
@@ -110,9 +108,7 @@
         ${s.fact ? `<div class="fact" style="border-color:${s.accent}"><span class="fact-label" style="background:${s.accent};color:${isDarkHex(s.accent) ? '#FFFFFF' : '#1A1A1A'}">${t().fact}</span><p>${esc(pick(s, 'fact'))}</p></div>` : ''}
         <div class="grow"></div>
         <div class="row" style="align-items:flex-end">
-          <button class="back" type="button" data-go="${idx - 1}" aria-label="${t().prev}">${backArrow}</button>
           <div class="player-slot">${doodle(s.accent)}</div>
-          <button class="next" type="button" data-go="${idx + 1}" aria-label="${t().next}">${arrow}</button>
         </div>
       </section>`;
     }

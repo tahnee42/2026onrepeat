@@ -374,5 +374,6 @@ button { font-family: inherit; }
 .phone.has-player .art-slide .title-card { visibility: hidden; min-height: 84px; }
 
 /* Mini player slot on the story slides */
-.player-slot { flex: 1; min-width: 0; height: 84px; display: flex; align-items: flex-end; justify-content: center; margin: 0 10px; }
+.player-slot { flex: 1; min-width: 0; height: 84px; display: flex; align-items: flex-end; justify-content: center; margin: 0 6px 0 0; }
 .phone.has-player .why .player-slot > * { visibility: hidden; }
+.art-slide .card-col { margin-right: 6px; }
