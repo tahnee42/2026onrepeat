@@ -354,3 +354,10 @@ button { font-family: inherit; }
 }
 .listen-btn:focus-visible { outline: 3px solid #3A5BFF; outline-offset: 3px; }
 .outro .listen { margin-top: 10px; }
+
+/* Language switch */
+.lang { position: relative; z-index: 6; display: inline-flex; border: 3px solid var(--ink); border-radius: 999px; overflow: hidden; background: #FFFFFF; flex: none; }
+.lang button { border: 0; background: transparent; color: var(--ink); font-size: 13px; font-weight: 800; min-width: 44px; min-height: 36px; padding: 0 10px; cursor: pointer; }
+.lang button[aria-pressed="true"] { background: var(--ink); color: #FFFFFF; }
+.lang button:focus-visible { outline: 3px solid #3A5BFF; outline-offset: -3px; }
+.slide.still.active { animation: none; }

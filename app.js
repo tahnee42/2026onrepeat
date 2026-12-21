@@ -7,12 +7,43 @@
   const arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
   const replay = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg>';
 
+  // ---- Language (English / German) ----
+  const UI = {
+    en: {
+      eyebrow: '2026 · Best of', sub: '25 songs from my year, and why each one stuck.', start: 'Tap to start',
+      listen: 'Listen to the playlist on', songOf: (n, t) => `Song ${n} of ${t}`, why: (n) => `Why it’s #${n}`,
+      fact: 'Did you know?', next: 'Next slide', prev: 'Previous slide', outroTitle: 'That was my 2026.',
+      outroSub: 'All 25 songs. Tap one to jump back to it.', again: 'Play it again', hint: 'Tap, swipe or use the arrow keys',
+      langLabel: 'Language', slide: 'slide', of: 'of', intro: 'Intro', list: 'The full list', artwork: 'artwork', whyLabel: 'why it’s here',
+    },
+    de: {
+      eyebrow: '2026 · Best of', sub: '25 Songs aus meinem Jahr, und warum jeder einzelne hängen geblieben ist.', start: 'Tippen zum Starten',
+      listen: 'Die Playlist anhören auf', songOf: (n, t) => `Song ${n} von ${t}`, why: (n) => `Darum #${n}`,
+      fact: 'Wusstest du schon?', next: 'Nächste Folie', prev: 'Vorherige Folie', outroTitle: 'Das war mein 2026.',
+      outroSub: 'Alle 25 Songs. Tippe einen an, um zu ihm zurückzuspringen.', again: 'Nochmal abspielen', hint: 'Tippen, wischen oder Pfeiltasten benutzen',
+      langLabel: 'Sprache', slide: 'Folie', of: 'von', intro: 'Intro', list: 'Die ganze Liste', artwork: 'Artwork', whyLabel: 'darum ist er dabei',
+    },
+  };
+  function pickLang() {
+    const q = new URLSearchParams(location.search).get('lang');
+    if (q === 'de' || q === 'en') return q;
+    try { const s = localStorage.getItem('lang'); if (s === 'de' || s === 'en') return s; } catch (e) {}
+    return (navigator.language || '').toLowerCase().startsWith('de') ? 'de' : 'en';
+  }
+  let lang = pickLang();
+  const t = () => UI[lang];
+  const pick = (s, key) => (lang === 'de' && s[key + 'De']) || s[key];
+  function langSwitch() {
+    return `<div class="lang" role="group" aria-label="${t().langLabel}">${['en', 'de']
+      .map((l) => `<button type="button" data-lang="${l}" aria-pressed="${l === lang}" lang="${l}">${l.toUpperCase()}</button>`).join('')}</div>`;
+  }
+
   const L = window.PLAYLIST_LINKS || {};
   const services = [['spotify', 'Spotify', '#1ED760'], ['appleMusic', 'Apple Music', '#FF5A6E'], ['deezer', 'Deezer', '#B79CFF']]
     .filter(([key]) => L[key]);
   function listenLinks() {
     if (!services.length) return '';
-    return `<div class="listen"><span class="listen-label">Listen to the playlist on</span><div class="listen-row">${services
+    return `<div class="listen"><span class="listen-label">${t().listen}</span><div class="listen-row">${services
       .map(([key, name, color]) => `<a class="listen-btn" href="${L[key]}" target="_blank" rel="noopener" style="background:${color}">${name}</a>`).join('')}</div></div>`;
   }
 
@@ -25,21 +56,21 @@
 
   // Build the list of slides: intro, then artwork + why for each song, then the outro
   const slides = [];
-  slides.push({ kind: 'intro', bg: '#FFD23F', dark: false, label: 'Intro' });
+  slides.push({ kind: 'intro', bg: '#FFD23F', dark: false, label: () => t().intro });
   songs.forEach((s, i) => {
-    slides.push({ kind: 'art', song: s, n: i + 1, bg: s.bg, dark: s.dark, label: `Song ${i + 1}: ${s.title}, artwork` });
-    slides.push({ kind: 'why', song: s, n: i + 1, bg: '#FFF6E5', dark: false, label: `Song ${i + 1}: ${s.title}, why it’s here` });
+    slides.push({ kind: 'art', song: s, n: i + 1, bg: s.bg, dark: s.dark, label: () => `Song ${i + 1}: ${s.title}, ${t().artwork}` });
+    slides.push({ kind: 'why', song: s, n: i + 1, bg: '#FFF6E5', dark: false, label: () => `Song ${i + 1}: ${s.title}, ${t().whyLabel}` });
   });
-  slides.push({ kind: 'outro', bg: '#3DDC97', dark: false, label: 'The full list' });
+  slides.push({ kind: 'outro', bg: '#3DDC97', dark: false, label: () => t().list });
 
   function render(sl, idx) {
     if (sl.kind === 'intro') {
       return `<section class="slide intro" style="background:${sl.bg}">
-        <div class="eyebrow">2026 · Best of</div>
+        <div class="row"><div class="eyebrow">${t().eyebrow}</div>${langSwitch()}</div>
         <div class="art">${ART.intro()}</div>
         <h1>2026, On Repeat</h1>
-        <p>25 songs from my year, and why each one stuck.</p>
-        <button class="pill-btn" type="button" data-go="1">Tap to start ${arrow}</button>
+        <p>${t().sub}</p>
+        <button class="pill-btn" type="button" data-go="1">${t().start} ${arrow}</button>
         ${listenLinks()}
       </section>`;
     }
@@ -48,46 +79,47 @@
       const ink = s.dark ? '#FFFFFF' : '#1A1A1A';
       return `<section class="slide art-slide" style="background:${s.bg};color:${ink}">
         <div class="row">
-          <div class="eyebrow">Song ${sl.n} of ${total}</div>
+          <div class="eyebrow">${t().songOf(sl.n, total)}</div>
           <div class="sticker" style="background:${s.sticker};transform:rotate(${sl.n % 2 ? -8 : 8}deg)">#${sl.n}</div>
         </div>
         <div class="art">${ART[sl.n]()}</div>
         <div class="row-end">
           <div class="title-card">
-            ${s.badge ? `<span class="badge">★ ${esc(s.badge)}</span>` : ''}
+            ${s.badge ? `<span class="badge">★ ${esc(pick(s, 'badge'))}</span>` : ''}
             <div class="t">${esc(s.title)}</div>
-            <div class="a">${esc(s.artist)}</div>
+            <div class="a">${esc(pick(s, 'artist'))}</div>
           </div>
-          <button class="next${s.dark ? ' light' : ''}" type="button" data-go="${idx + 1}" aria-label="Next slide">${arrow}</button>
+          <button class="next${s.dark ? ' light' : ''}" type="button" data-go="${idx + 1}" aria-label="${t().next}">${arrow}</button>
         </div>
       </section>`;
     }
     if (sl.kind === 'why') {
       const s = sl.song;
       return `<section class="slide why">
-        <div class="label" style="background:${s.accent};color:${s.dark || isDarkHex(s.accent) ? '#FFFFFF' : '#1A1A1A'}">Why it’s #${sl.n}</div>
+        <div class="label" style="background:${s.accent};color:${s.dark || isDarkHex(s.accent) ? '#FFFFFF' : '#1A1A1A'}">${t().why(sl.n)}</div>
         <h2>${esc(s.title)}</h2>
-        <div class="artist">${esc(s.artist)}</div>
-        <div class="bubble" style="box-shadow:8px 8px 0 ${s.accent}"><p>${esc(s.why)}</p></div>
-        <div class="chips">${s.tags.map((t) => `<span class="chip" style="background:${s.sticker === '#FFF6E5' ? '#FFD23F' : s.sticker}">${esc(t)}</span>`).join('')}</div>
-        ${s.fact ? `<div class="fact" style="border-color:${s.accent}"><span class="fact-label" style="background:${s.accent};color:${isDarkHex(s.accent) ? '#FFFFFF' : '#1A1A1A'}">Did you know?</span><p>${esc(s.fact)}</p></div>` : ''}
+        <div class="artist">${esc(pick(s, 'artist'))}</div>
+        <div class="bubble" style="box-shadow:8px 8px 0 ${s.accent}"><p>${esc(pick(s, 'why'))}</p></div>
+        <div class="chips">${pick(s, 'tags').map((tag) => `<span class="chip" style="background:${s.sticker === '#FFF6E5' ? '#FFD23F' : s.sticker}">${esc(tag)}</span>`).join('')}</div>
+        ${s.fact ? `<div class="fact" style="border-color:${s.accent}"><span class="fact-label" style="background:${s.accent};color:${isDarkHex(s.accent) ? '#FFFFFF' : '#1A1A1A'}">${t().fact}</span><p>${esc(pick(s, 'fact'))}</p></div>` : ''}
         <div class="grow"></div>
         <div class="row" style="align-items:flex-end">
           ${doodle(s.accent)}
-          <button class="next" type="button" data-go="${idx + 1}" aria-label="Next slide">${arrow}</button>
+          <button class="next" type="button" data-go="${idx + 1}" aria-label="${t().next}">${arrow}</button>
         </div>
       </section>`;
     }
     // Outro
     const colors = ['#FF5FA2', '#7FA6FF', '#FFD23F', '#FF9CC6', '#FFFFFF'];
     return `<section class="slide outro" style="background:${sl.bg}">
-      <h2>That was my 2026.</h2>
-      <p>All 25 songs. Tap one to jump back to it.</p>
+      <div class="row" style="justify-content:flex-end">${langSwitch()}</div>
+      <h2>${t().outroTitle}</h2>
+      <p>${t().outroSub}</p>
       <ol class="list">
-        ${songs.map((s, i) => `<li><button type="button" data-go="${1 + i * 2}"><span class="num" style="background:${colors[i % colors.length]}">${i + 1}</span><span><span class="t">${esc(s.title)}</span><span class="a">${esc(s.artist)}</span></span></button></li>`).join('')}
+        ${songs.map((s, i) => `<li><button type="button" data-go="${1 + i * 2}"><span class="num" style="background:${colors[i % colors.length]}">${i + 1}</span><span><span class="t">${esc(s.title)}</span><span class="a">${esc(pick(s, 'artist'))}</span></span></button></li>`).join('')}
       </ol>
       ${listenLinks()}
-      <button class="pill-btn" type="button" data-go="0">${replay} Play it again</button>
+      <button class="pill-btn" type="button" data-go="0">${replay} ${t().again}</button>
       <div class="spacer"></div>
     </section>`;
   }
@@ -103,16 +135,36 @@
   const fill = document.getElementById('progress-fill');
   const prevZone = document.getElementById('nav-prev');
 
-  host.innerHTML = slides.map(render).join('');
-  const els = Array.from(host.children);
-  els.forEach((el, i) => {
-    el.setAttribute('role', 'group');
-    el.setAttribute('aria-roledescription', 'slide');
-    el.setAttribute('aria-label', `${i + 1} of ${slides.length}: ${slides[i].label}`);
-    el.hidden = true;
-  });
-
+  let els = [];
   let current = -1;
+  const hint = document.querySelector('.hint');
+
+  function build() {
+    document.documentElement.lang = lang;
+    prevZone.setAttribute('aria-label', t().prev);
+    if (hint) hint.textContent = t().hint;
+    host.innerHTML = slides.map(render).join('');
+    els = Array.from(host.children);
+    els.forEach((el, i) => {
+      el.setAttribute('role', 'group');
+      el.setAttribute('aria-roledescription', t().slide);
+      el.setAttribute('aria-label', `${i + 1} ${t().of} ${slides.length}: ${slides[i].label()}`);
+      el.hidden = true;
+    });
+  }
+  build();
+
+  function setLang(l) {
+    if (l === lang) return;
+    lang = l;
+    try { localStorage.setItem('lang', l); } catch (e) {}
+    const keep = current;
+    build();
+    current = -1;
+    go(keep, { keepHash: true, still: true });
+    const btn = els[keep].querySelector(`[data-lang="${l}"]`);
+    if (btn) btn.focus({ preventScroll: true });
+  }
 
   function go(i, opts) {
     i = Math.max(0, Math.min(slides.length - 1, i));
@@ -123,6 +175,7 @@
     const el = els[i];
     el.hidden = false;
     el.classList.toggle('back', back);
+    el.classList.toggle('still', !!(opts && opts.still));
     el.classList.add('active');
     el.scrollTop = 0;
     phone.style.background = slides[i].bg;
@@ -141,6 +194,8 @@
 
   // Buttons with data-go jump to a slide
   host.addEventListener('click', (e) => {
+    const langBtn = e.target.closest('[data-lang]');
+    if (langBtn) { setLang(langBtn.dataset.lang); return; }
     const btn = e.target.closest('[data-go]');
     if (btn) { go(parseInt(btn.dataset.go, 10), { focus: e.detail === 0 }); return; }
     if (e.target.closest('a, .list')) return;
