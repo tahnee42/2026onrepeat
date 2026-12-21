@@ -59,25 +59,15 @@ button { font-family: inherit; }
 
 /* Progress */
 .progress {
-  position: absolute;
-  z-index: 5;
-  left: 20px;
-  right: 20px;
+  position: absolute; z-index: 5; left: 16px; right: 16px;
   top: calc(14px + env(safe-area-inset-top));
-  height: 5px;
-  border-radius: 3px;
-  background: rgba(26, 26, 26, 0.22);
-  overflow: hidden;
+  height: 4px; display: flex; gap: 3px;
 }
-.progress-fill {
-  height: 100%;
-  width: 0;
-  border-radius: 3px;
-  background: var(--ink);
-  transition: width 0.3s ease;
-}
-.phone.dark .progress { background: rgba(255, 255, 255, 0.28); }
-.phone.dark .progress-fill { background: #FFFFFF; }
+.progress span { flex: 1; height: 100%; border-radius: 2px; background: rgba(26, 26, 26, 0.22); overflow: hidden; }
+.progress i { display: block; height: 100%; width: 0; background: var(--ink); }
+.phone.dark .progress span { background: rgba(255, 255, 255, 0.3); }
+.phone.dark .progress i { background: #FFFFFF; }
+.phone { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 
 /* Tap zone for going back */
 .nav-zone {
@@ -115,7 +105,6 @@ button { font-family: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
   .slide.active { animation: none; }
-  .progress-fill { transition: none; }
 }
 
 .eyebrow {

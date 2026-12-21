@@ -14,14 +14,14 @@
       eyebrow: '2026 · Best of', sub: '25 songs from my year, and why each one stuck.', start: 'Tap to start',
       listen: 'Listen to the playlist on', songOf: (n, t) => `Song ${n} of ${t}`, why: (n) => `Why it’s #${n}`,
       fact: 'Did you know?', next: 'Next slide', prev: 'Previous slide', outroTitle: 'That was my 2026.',
-      outroSub: 'All 25 songs. Tap one to jump back to it.', again: 'Play it again', hint: 'Tap, swipe or use the arrow keys',
+      outroSub: 'All 25 songs. Tap one to jump back to it.', again: 'Play it again', hint: 'Tap right for next, left for back. Hold to pause.',
       langLabel: 'Language', slide: 'slide', of: 'of', intro: 'Intro', list: 'The full list', artwork: 'artwork', whyLabel: 'why it’s here',
     },
     de: {
       eyebrow: '2026 · Best of', sub: '25 Songs aus meinem Jahr, und warum jeder einzelne hängen geblieben ist.', start: 'Tippen zum Starten',
       listen: 'Die Playlist anhören auf', songOf: (n, t) => `Song ${n} von ${t}`, why: (n) => `Darum #${n}`,
       fact: 'Wusstest du schon?', next: 'Nächste Folie', prev: 'Vorherige Folie', outroTitle: 'Das war mein 2026.',
-      outroSub: 'Alle 25 Songs. Tippe einen an, um zu ihm zurückzuspringen.', again: 'Nochmal abspielen', hint: 'Tippen, wischen oder Pfeiltasten benutzen',
+      outroSub: 'Alle 25 Songs. Tippe einen an, um zu ihm zurückzuspringen.', again: 'Nochmal abspielen', hint: 'Rechts tippen: weiter, links: zurück. Gedrückt halten: Pause.',
       langLabel: 'Sprache', slide: 'Folie', of: 'von', intro: 'Intro', list: 'Die ganze Liste', artwork: 'Artwork', whyLabel: 'darum ist er dabei',
     },
   };
@@ -142,7 +142,10 @@
 
   const phone = document.getElementById('phone');
   const host = document.getElementById('slides');
-  const fill = document.getElementById('progress-fill');
+  // Story-style progress: one segment per song
+  const progress = document.querySelector('.progress');
+  progress.innerHTML = songs.map(() => '<span><i></i></span>').join('');
+  const segs = Array.from(progress.querySelectorAll('i'));
   const prevZone = document.getElementById('nav-prev');
 
   let els = [];
@@ -190,7 +193,8 @@
     el.scrollTop = 0;
     phone.style.background = slides[i].bg;
     phone.classList.toggle('dark', !!slides[i].dark);
-    fill.style.width = (i / (slides.length - 1) * 100) + '%';
+    auto.elapsed = 0;
+    drawProgress();
     prevZone.hidden = i === 0;
     if (typeof placePlayer === 'function') placePlayer();
     if (!opts || !opts.keepHash) history.replaceState(null, '', i ? '#slide-' + (i + 1) : location.pathname + location.search);
@@ -248,6 +252,47 @@
   window.addEventListener('resize', () => placePlayer());
   host.addEventListener('scroll', () => placePlayer(), true);
 
+  // ---- Auto-advance like Instagram/WhatsApp stories; press and hold to pause ----
+  const DUR = { art: 5000, why: 25000 };
+  const auto = { elapsed: 0, holding: false, paused: false, last: 0, holdStart: 0, suppress: false };
+  function songIndex(i) { const k = slides[i]; return k.kind === 'intro' ? -1 : k.kind === 'outro' ? songs.length : Math.floor((i - 1) / 2); }
+  function drawProgress() {
+    const k = slides[current], si = songIndex(current);
+    let frac = 0;
+    if (k.kind === 'art') frac = Math.min(1, auto.elapsed / DUR.art) * DUR.art / (DUR.art + DUR.why);
+    else if (k.kind === 'why') frac = (DUR.art + Math.min(DUR.why, auto.elapsed)) / (DUR.art + DUR.why);
+    segs.forEach((g, n) => { g.style.width = (n < si ? 100 : n > si ? 0 : frac * 100) + '%'; });
+  }
+  function frame(now) {
+    const dt = Math.min(100, now - (auto.last || now));
+    auto.last = now;
+    const k = slides[current];
+    if (k && DUR[k.kind] && !auto.holding && !auto.paused && !document.hidden) {
+      auto.elapsed += dt;
+      if (auto.elapsed >= DUR[k.kind]) go(current + 1);
+      else drawProgress();
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  phone.addEventListener('pointerdown', (e) => {
+    if (e.button > 0 || e.target.closest('button:not(.nav-zone), a, .player-wrap, .list')) return;
+    auto.holding = true; auto.holdStart = performance.now();
+    phone.classList.add('holding');
+  });
+  const release = () => {
+    if (!auto.holding) return;
+    auto.holding = false;
+    phone.classList.remove('holding');
+    // A long press only pauses; it should not also count as a tap
+    if (performance.now() - auto.holdStart > 250) auto.suppress = true;
+  };
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => phone.addEventListener(ev, release));
+  phone.addEventListener('click', (e) => {
+    if (auto.suppress) { auto.suppress = false; e.stopPropagation(); e.preventDefault(); }
+  }, true);
+  phone.addEventListener('contextmenu', (e) => { if (!e.target.closest('a')) e.preventDefault(); });
+
   let userTapped = false;
   ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => document.addEventListener(ev, () => { userTapped = true; }, { capture: true, passive: true }));
 
@@ -271,6 +316,7 @@
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); next(); }
     else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prev(); }
+    else if (e.key === ' ' && !e.target.closest('button, a')) { e.preventDefault(); auto.paused = !auto.paused; phone.classList.toggle('holding', auto.paused); }
     else if (e.key === 'Home') { e.preventDefault(); go(0); }
     else if (e.key === 'End') { e.preventDefault(); go(slides.length - 1); }
   });
