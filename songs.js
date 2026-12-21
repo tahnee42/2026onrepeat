@@ -1,3 +1,12 @@
+/* Playlist links shown on the first and last slide.
+   Paste the Apple Music or Deezer link between the quotes once that playlist exists;
+   an empty link stays hidden. */
+window.PLAYLIST_LINKS = {
+  spotify: 'https://open.spotify.com/playlist/2xOB9y1a52EKmeIzbS5BmO',
+  appleMusic: '',
+  deezer: '',
+};
+
 /* The 25 songs, in playlist order.
    bg: artwork slide colour · dark: light text on the artwork slide
    accent: colour used on the "why" slide · sticker: number sticker colour */

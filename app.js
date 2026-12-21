@@ -7,6 +7,15 @@
   const arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
   const replay = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg>';
 
+  const L = window.PLAYLIST_LINKS || {};
+  const services = [['spotify', 'Spotify', '#1ED760'], ['appleMusic', 'Apple Music', '#FF5A6E'], ['deezer', 'Deezer', '#B79CFF']]
+    .filter(([key]) => L[key]);
+  function listenLinks() {
+    if (!services.length) return '';
+    return `<div class="listen"><span class="listen-label">Listen to the playlist on</span><div class="listen-row">${services
+      .map(([key, name, color]) => `<a class="listen-btn" href="${L[key]}" target="_blank" rel="noopener" style="background:${color}">${name}</a>`).join('')}</div></div>`;
+  }
+
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   // Small doodle for the bottom of each "why" slide
@@ -31,6 +40,7 @@
         <h1>2026, On Repeat</h1>
         <p>25 songs from my year, and why each one stuck.</p>
         <button class="pill-btn" type="button" data-go="1">Tap to start ${arrow}</button>
+        ${listenLinks()}
       </section>`;
     }
     if (sl.kind === 'art') {
@@ -76,6 +86,7 @@
       <ol class="list">
         ${songs.map((s, i) => `<li><button type="button" data-go="${1 + i * 2}"><span class="num" style="background:${colors[i % colors.length]}">${i + 1}</span><span><span class="t">${esc(s.title)}</span><span class="a">${esc(s.artist)}</span></span></button></li>`).join('')}
       </ol>
+      ${listenLinks()}
       <button class="pill-btn" type="button" data-go="0">${replay} Play it again</button>
       <div class="spacer"></div>
     </section>`;

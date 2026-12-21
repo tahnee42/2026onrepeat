@@ -342,3 +342,15 @@ button { font-family: inherit; }
 .list .a { display: block; font-size: 13px; font-weight: 500; }
 .outro .pill-btn { margin-top: 8px; flex: none; }
 .outro .spacer { flex: none; height: 4px; }
+
+/* Playlist links */
+.listen { position: relative; z-index: 6; display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.listen-label { font-size: 13px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.listen-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.listen-btn {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px;
+  border: 3px solid var(--ink); border-radius: 999px; box-shadow: 3px 3px 0 var(--ink);
+  font-size: 15px; font-weight: 800; color: var(--ink); text-decoration: none;
+}
+.listen-btn:focus-visible { outline: 3px solid #3A5BFF; outline-offset: 3px; }
+.outro .listen { margin-top: 10px; }
