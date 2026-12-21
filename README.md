@@ -24,4 +24,4 @@ To change a text, edit `songs.js`. To view it locally, open `index.html` in a br
 - Arrow keys work on a computer.
 - Every slide has its own link, like `#slide-5`.
 - **EN / DE:** switch the language on the first or last slide. Add `?lang=de` to the link to open it in German.
-- **Listen along:** start the playlist (shuffle off) and tap "Listen along" at the same moment. Each song shows its artwork for about 35 seconds, then its story for the rest of the song. The song lengths are the `len` values in `songs.js`.
+- **Music:** each artwork slide has a Spotify player. The song starts when you open its slide and keeps playing on its story slide.
