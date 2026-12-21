@@ -5,6 +5,8 @@ window.PLAYLIST_LINKS = {
   spotify: 'https://open.spotify.com/playlist/2xOB9y1a52EKmeIzbS5BmO',
   appleMusic: '',
   deezer: '',
+  // Share link that opens the playlist in Apple Music, Deezer, YouTube Music and more
+  other: 'https://www.tunemymusic.com/de/share/u0NDHGfxRy',
 };
 
 /* The 25 songs, in playlist order.

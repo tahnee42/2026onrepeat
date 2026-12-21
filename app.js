@@ -12,14 +12,14 @@
   const UI = {
     en: {
       eyebrow: '2026 · Best of', sub: '25 songs from my year, and why each one stuck.', start: 'Tap to start',
-      listen: 'Listen to the playlist on', songOf: (n, t) => `Song ${n} of ${t}`, why: (n) => `Why it’s #${n}`,
+      listen: 'Listen to the playlist on', otherApps: 'Apple Music, Deezer & more', songOf: (n, t) => `Song ${n} of ${t}`, why: (n) => `Why it’s #${n}`,
       fact: 'Did you know?', next: 'Next slide', prev: 'Previous slide', outroTitle: 'That was my 2026.',
       outroSub: 'All 25 songs. Tap one to jump back to it.', again: 'Play it again', hint: 'Tap right for next, left for back. Hold to pause.',
       langLabel: 'Language', slide: 'slide', of: 'of', intro: 'Intro', list: 'The full list', artwork: 'artwork', whyLabel: 'why it’s here',
     },
     de: {
       eyebrow: '2026 · Best of', sub: '25 Songs aus meinem Jahr, und warum jeder einzelne hängen geblieben ist.', start: 'Tippen zum Starten',
-      listen: 'Die Playlist anhören auf', songOf: (n, t) => `Song ${n} von ${t}`, why: (n) => `Darum #${n}`,
+      listen: 'Die Playlist anhören auf', otherApps: 'Apple Music, Deezer & Co.', songOf: (n, t) => `Song ${n} von ${t}`, why: (n) => `Darum #${n}`,
       fact: 'Wusstest du schon?', next: 'Nächste Folie', prev: 'Vorherige Folie', outroTitle: 'Das war mein 2026.',
       outroSub: 'Alle 25 Songs. Tippe einen an, um zu ihm zurückzuspringen.', again: 'Nochmal abspielen', hint: 'Rechts tippen: weiter, links: zurück. Gedrückt halten: Pause.',
       langLabel: 'Sprache', slide: 'Folie', of: 'von', intro: 'Intro', list: 'Die ganze Liste', artwork: 'Artwork', whyLabel: 'darum ist er dabei',
@@ -40,12 +40,12 @@
   }
 
   const L = window.PLAYLIST_LINKS || {};
-  const services = [['spotify', 'Spotify', '#1ED760'], ['appleMusic', 'Apple Music', '#FF5A6E'], ['deezer', 'Deezer', '#B79CFF']]
+  const services = [['spotify', 'Spotify', '#1ED760'], ['appleMusic', 'Apple Music', '#FF5A6E'], ['deezer', 'Deezer', '#B79CFF'], ['other', () => t().otherApps, '#B79CFF']]
     .filter(([key]) => L[key]);
   function listenLinks() {
     if (!services.length) return '';
     return `<div class="listen"><span class="listen-label">${t().listen}</span><div class="listen-row">${services
-      .map(([key, name, color]) => `<a class="listen-btn" href="${L[key]}" target="_blank" rel="noopener" style="background:${color}">${name}</a>`).join('')}</div></div>`;
+      .map(([key, name, color]) => `<a class="listen-btn" href="${L[key]}" target="_blank" rel="noopener" style="background:${color}">${typeof name === 'function' ? name() : name}</a>`).join('')}</div></div>`;
   }
 
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
