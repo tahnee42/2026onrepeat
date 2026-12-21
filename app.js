@@ -93,10 +93,12 @@
         </div>
         <div class="art">${ART[sl.n]()}</div>
         <div class="row-end">
-          <div class="title-card">
+          <div class="card-col">
             ${s.badge ? `<span class="badge">★ ${esc(pick(s, 'badge'))}</span>` : ''}
-            <div class="t">${esc(s.title)}</div>
-            <div class="a">${esc(pick(s, 'artist'))}</div>
+            <div class="title-card">
+              <div class="t">${esc(s.title)}</div>
+              <div class="a">${esc(pick(s, 'artist'))}</div>
+            </div>
           </div>
           <button class="next${s.dark ? ' light' : ''}" type="button" data-go="${idx + 1}" aria-label="${t().next}">${arrow}</button>
         </div>
@@ -199,6 +201,7 @@
     phone.classList.toggle('dark', !!slides[i].dark);
     fill.style.width = (i / (slides.length - 1) * 100) + '%';
     prevZone.hidden = i === 0;
+    if (typeof placePlayer === 'function') placePlayer();
     if (!opts || !opts.keepHash) history.replaceState(null, '', i ? '#slide-' + (i + 1) : location.pathname + location.search);
     if (opts && opts.focus) {
       const target = el.querySelector('[data-go]');
@@ -284,6 +287,39 @@
     if (along.on) { drawBar(); bar.querySelector('button').focus(); }
   });
   document.addEventListener('visibilitychange', tick);
+
+  // ---- Spotify player on the artwork slides (official embed) ----
+  const player = { ctrl: null, uri: null, wrap: null };
+  player.wrap = document.createElement('div');
+  player.wrap.className = 'player-wrap';
+  player.wrap.innerHTML = '<div id="spotify-embed"></div>';
+  phone.appendChild(player.wrap);
+  window.onSpotifyIframeApiReady = (api) => {
+    api.createController(document.getElementById('spotify-embed'),
+      { uri: 'spotify:track:' + songs[0].spotify, width: '100%', height: 80 },
+      (ctrl) => { player.ctrl = ctrl; player.uri = 'spotify:track:' + songs[0].spotify; phone.classList.add('has-player'); placePlayer(); });
+  };
+  function songOfSlide(i) { const k = slides[i]; return k && (k.kind === 'art' || k.kind === 'why') ? k.song : null; }
+  function placePlayer() {
+    if (!player.ctrl) return;
+    const sl = slides[current];
+    const song = songOfSlide(current);
+    const show = sl && sl.kind === 'art' && !along.on;
+    const uri = song && song.spotify ? 'spotify:track:' + song.spotify : null;
+    if (show && uri && uri !== player.uri) { player.ctrl.loadUri(uri); player.uri = uri; }
+    // Keep playing on the story slide of the same song; stop anywhere else
+    if (!song || uri !== player.uri || along.on) { try { player.ctrl.pause(); } catch (e) {} }
+    player.wrap.classList.toggle('on', !!show);
+    if (show) {
+      const card = els[current].querySelector('.title-card');
+      if (card) {
+        player.wrap.style.left = card.offsetLeft + 'px';
+        player.wrap.style.width = card.offsetWidth + 'px';
+        player.wrap.style.top = (card.offsetTop + card.offsetHeight - 84) + 'px';
+      }
+    }
+  }
+  window.addEventListener('resize', () => placePlayer());
 
   const next = () => go(current + 1);
   const prev = () => go(current - 1);

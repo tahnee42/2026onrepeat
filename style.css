@@ -379,3 +379,15 @@ button { font-family: inherit; }
 .along-time { display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .along-time svg { width: 18px; height: 18px; }
 .phone.along .slide { padding-top: calc(80px + env(safe-area-inset-top)); }
+
+/* Spotify player (sits over the title card on artwork slides) */
+.card-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.card-col .badge { margin-bottom: 8px; }
+.player-wrap {
+  position: absolute; z-index: 6; height: 84px; visibility: hidden; pointer-events: none;
+  border: 4px solid var(--ink); border-radius: 16px; overflow: hidden; background: #282828;
+  box-shadow: 6px 6px 0 var(--ink);
+}
+.player-wrap.on { visibility: visible; pointer-events: auto; }
+.player-wrap iframe { display: block; border: 0; }
+.phone.has-player .art-slide .title-card { visibility: hidden; min-height: 84px; }
