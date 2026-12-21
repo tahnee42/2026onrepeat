@@ -211,12 +211,37 @@
       { uri: 'spotify:track:' + songs[0].spotify, width: '100%', height: 80 },
       (ctrl) => {
         player.ctrl = ctrl; player.uri = 'spotify:track:' + songs[0].spotify; player.paused = true; player.lastSlide = current;
-        ctrl.addListener('playback_update', (e) => { if (e && e.data) { player.paused = e.data.isPaused; if (e.data.duration) loaded(); } });
+        ctrl.addListener('playback_update', (e) => {
+          if (!e || !e.data) return;
+          player.paused = e.data.isPaused;
+          if (e.data.duration) loaded();
+          if (!e.data.isPaused) player.want = null;               // it plays: wish fulfilled
+          else if (player.want === player.uri && e.data.duration) tryPlay(); // loaded but still paused: start it now
+        });
         ctrl.addListener('ready', loaded);
         phone.classList.add('has-player'); placePlayer();
       });
   };
   function songOfSlide(i) { const k = slides[i]; return k && (k.kind === 'art' || k.kind === 'why') ? k.song : null; }
+  // Start the current song. Spotify ignores play() while a track is still loading,
+  // so we keep the wish and retry when the track is ready (and a few times on a timer).
+  function wantPlay() {
+    player.want = player.uri;
+    clearTimeout(player.playTimer);
+    let tries = 0;
+    const tick = () => {
+      if (player.want !== player.uri || !player.paused || ++tries > 8) return;
+      tryPlay();
+      player.playTimer = setTimeout(tick, 700);
+    };
+    tryPlay();
+    player.playTimer = setTimeout(tick, 700);
+  }
+  function tryPlay() {
+    const sl = slides[current];
+    if (!sl || (sl.kind !== 'art' && sl.kind !== 'why')) return;
+    try { player.ctrl.play(); } catch (e) {}
+  }
   function loaded() { clearTimeout(player.loadTimer); phone.classList.remove('player-loading'); }
   function placePlayer() {
     if (!player.ctrl) return;
@@ -234,11 +259,11 @@
       // Hide the embed while Spotify swaps the track (it is black for a moment)
       phone.classList.add('player-loading');
       clearTimeout(player.loadTimer); player.loadTimer = setTimeout(loaded, 3000);
-      if (userTapped) setTimeout(() => { if (player.uri === uri) { try { player.ctrl.play(); } catch (e) {} } }, 800);
-    } else if (show && entering && userTapped && player.paused) {
-      try { player.ctrl.play(); } catch (e) {}
+      if (userTapped) wantPlay();
+    } else if (entering && userTapped && player.paused && (show || player.want === uri)) {
+      wantPlay();
     }
-    if (!uri) { try { player.ctrl.pause(); } catch (e) {} }
+    if (!uri) { player.want = null; try { player.ctrl.pause(); } catch (e) {} }
     player.wrap.classList.toggle('on', !!(show || showWhy));
     if (show || showWhy) {
       const card = els[current].querySelector(show ? '.title-card' : '.player-slot');
