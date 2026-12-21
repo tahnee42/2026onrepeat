@@ -23,3 +23,5 @@ To change a text, edit `songs.js`. To view it locally, open `index.html` in a br
 - Tap the right side of a slide (or swipe left) to go forward, the left side (or swipe right) to go back.
 - Arrow keys work on a computer.
 - Every slide has its own link, like `#slide-5`.
+- **EN / DE:** switch the language on the first or last slide. Add `?lang=de` to the link to open it in German.
+- **Listen along:** start the playlist (shuffle off) and tap "Listen along" at the same moment. Each song shows its artwork for about 35 seconds, then its story for the rest of the song. The song lengths are the `len` values in `songs.js`.

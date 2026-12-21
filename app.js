@@ -5,6 +5,7 @@
   const total = songs.length;
 
   const arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+  const headphones = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/></svg>';
   const replay = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg>';
 
   // ---- Language (English / German) ----
@@ -15,6 +16,8 @@
       fact: 'Did you know?', next: 'Next slide', prev: 'Previous slide', outroTitle: 'That was my 2026.',
       outroSub: 'All 25 songs. Tap one to jump back to it.', again: 'Play it again', hint: 'Tap, swipe or use the arrow keys',
       langLabel: 'Language', slide: 'slide', of: 'of', intro: 'Intro', list: 'The full list', artwork: 'artwork', whyLabel: 'why it’s here',
+      along: 'Listen along', alongHelp: 'Press play on the playlist (shuffle off) and tap at the same moment. The slides then move on with the music.',
+      pause: 'Pause listen-along', resume: 'Resume listen-along', stop: 'Stop listen-along',
     },
     de: {
       eyebrow: '2026 · Best of', sub: '25 Songs aus meinem Jahr, und warum jeder einzelne hängen geblieben ist.', start: 'Tippen zum Starten',
@@ -22,6 +25,8 @@
       fact: 'Wusstest du schon?', next: 'Nächste Folie', prev: 'Vorherige Folie', outroTitle: 'Das war mein 2026.',
       outroSub: 'Alle 25 Songs. Tippe einen an, um zu ihm zurückzuspringen.', again: 'Nochmal abspielen', hint: 'Tippen, wischen oder Pfeiltasten benutzen',
       langLabel: 'Sprache', slide: 'Folie', of: 'von', intro: 'Intro', list: 'Die ganze Liste', artwork: 'Artwork', whyLabel: 'darum ist er dabei',
+      along: 'Mithören', alongHelp: 'Starte die Playlist (ohne Shuffle) und tippe im selben Moment hier. Die Folien laufen dann mit der Musik weiter.',
+      pause: 'Mithören pausieren', resume: 'Mithören fortsetzen', stop: 'Mithören beenden',
     },
   };
   function pickLang() {
@@ -70,7 +75,11 @@
         <div class="art">${ART.intro()}</div>
         <h1>2026, On Repeat</h1>
         <p>${t().sub}</p>
-        <button class="pill-btn" type="button" data-go="1">${t().start} ${arrow}</button>
+        <div class="row" style="justify-content:flex-start;flex-wrap:wrap">
+          <button class="pill-btn" type="button" data-go="1">${t().start} ${arrow}</button>
+          <button class="pill-btn along-btn" type="button" data-along="start">${headphones} ${t().along}</button>
+        </div>
+        <p class="along-help">${t().alongHelp}</p>
         ${listenLinks()}
       </section>`;
     }
@@ -161,7 +170,8 @@
     const keep = current;
     build();
     current = -1;
-    go(keep, { keepHash: true, still: true });
+    go(keep, { keepHash: true, still: true, fromAlong: true });
+    if (along.on) drawBar();
     const btn = els[keep].querySelector(`[data-lang="${l}"]`);
     if (btn) btn.focus({ preventScroll: true });
   }
@@ -169,6 +179,13 @@
   function go(i, opts) {
     i = Math.max(0, Math.min(slides.length - 1, i));
     if (i === current) return;
+    if (along.on && !(opts && opts.fromAlong)) {
+      if (i === 0 || i === slides.length - 1) stopAlong();
+      else {
+        along.start = (along.paused ? along.pausedAt : performance.now()) - timeline[i] * 1000;
+        setTimeout(drawBar, 0);
+      }
+    }
     const back = i < current;
     if (current >= 0) { els[current].classList.remove('active', 'back'); els[current].hidden = true; }
     current = i;
@@ -189,11 +206,92 @@
     }
   }
 
+  // ---- Listen-along mode: slides follow the song lengths ----
+  const ART_SECONDS = 35;
+  const secs = (len) => { const [m, s] = len.split(':').map(Number); return m * 60 + s; };
+  const timeline = []; // start time (seconds) of each slide
+  (function () {
+    let tt = 0;
+    timeline[0] = 0;
+    songs.forEach((s, i) => {
+      const d = secs(s.len);
+      const artDur = Math.min(ART_SECONDS, Math.round(d * 0.25));
+      timeline[1 + i * 2] = tt;
+      timeline[2 + i * 2] = tt + artDur;
+      tt += d;
+    });
+    timeline[slides.length - 1] = tt;
+  })();
+  const along = { on: false, paused: false, start: 0, pausedAt: 0, timer: null };
+  const bar = document.createElement('div');
+  bar.className = 'along-bar';
+  bar.hidden = true;
+  phone.appendChild(bar);
+  const fmt = (x) => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`;
+  const pos = () => ((along.paused ? along.pausedAt : performance.now()) - along.start) / 1000;
+  function slideAt(p) {
+    let k = 1;
+    for (let i = 1; i < timeline.length; i++) if (p >= timeline[i]) k = i;
+    return k;
+  }
+  function songRemaining(p) {
+    const k = slideAt(p);
+    if (k >= slides.length - 1) return 0;
+    const songIdx = Math.floor((k - 1) / 2);
+    return Math.max(0, timeline[3 + songIdx * 2] !== undefined ? timeline[3 + songIdx * 2] - p : timeline[slides.length - 1] - p);
+  }
+  function drawBar() {
+    const p = pos();
+    bar.innerHTML = `<button type="button" data-along="${along.paused ? 'resume' : 'pause'}" aria-label="${along.paused ? t().resume : t().pause}">${along.paused
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg>'
+      : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" fill="currentColor"/><rect x="14" y="5" width="4" height="14" fill="currentColor"/></svg>'}</button>
+      <span class="along-time">${headphones}<span>${fmt(songRemaining(p))}</span></span>
+      <button type="button" data-along="stop" aria-label="${t().stop}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>`;
+  }
+  function tick() {
+    if (!along.on || along.paused) return;
+    const p = pos();
+    const k = slideAt(p);
+    if (k !== current) go(k, { fromAlong: true });
+    if (k >= slides.length - 1) { stopAlong(); return; }
+    const timeEl = bar.querySelector('.along-time span');
+    if (timeEl) timeEl.textContent = fmt(songRemaining(p));
+  }
+  function startAlong(at) {
+    along.on = true; along.paused = false;
+    along.start = performance.now() - (timeline[at] || 0) * 1000;
+    phone.classList.add('along');
+    bar.hidden = false;
+    drawBar();
+    clearInterval(along.timer);
+    along.timer = setInterval(tick, 500);
+    go(at, { fromAlong: true });
+  }
+  function stopAlong() {
+    along.on = false;
+    clearInterval(along.timer);
+    phone.classList.remove('along');
+    bar.hidden = true;
+  }
+  bar.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-along]');
+    if (!b) return;
+    e.stopPropagation();
+    const act = b.dataset.along;
+    if (act === 'pause') { along.paused = true; along.pausedAt = performance.now(); }
+    else if (act === 'resume') { along.start += performance.now() - along.pausedAt; along.paused = false; }
+    else if (act === 'stop') stopAlong();
+    if (along.on) { drawBar(); bar.querySelector('button').focus(); }
+  });
+  document.addEventListener('visibilitychange', tick);
+
   const next = () => go(current + 1);
   const prev = () => go(current - 1);
 
   // Buttons with data-go jump to a slide
   host.addEventListener('click', (e) => {
+    const alongBtn = e.target.closest('[data-along="start"]');
+    if (alongBtn) { startAlong(1); return; }
     const langBtn = e.target.closest('[data-lang]');
     if (langBtn) { setLang(langBtn.dataset.lang); return; }
     const btn = e.target.closest('[data-go]');

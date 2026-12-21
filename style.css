@@ -361,3 +361,21 @@ button { font-family: inherit; }
 .lang button[aria-pressed="true"] { background: var(--ink); color: #FFFFFF; }
 .lang button:focus-visible { outline: 3px solid #3A5BFF; outline-offset: -3px; }
 .slide.still.active { animation: none; }
+
+/* Listen-along */
+.along-btn { background: #1ED760; }
+.along-help { font-size: 13px !important; line-height: 1.35; max-width: 340px; margin-top: -4px !important; }
+.intro .row .pill-btn { margin: 0; }
+.intro .pill-btn { min-height: 50px; padding: 0 18px; font-size: 17px; }
+.along-bar {
+  position: absolute; z-index: 7; top: calc(26px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 4px; padding: 3px; border: 3px solid var(--ink); border-radius: 999px;
+  background: #FFFFFF; box-shadow: 3px 3px 0 var(--ink); color: var(--ink);
+}
+.along-bar[hidden] { display: none; }
+.along-bar button { width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--ink); color: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+.along-bar button svg { width: 18px; height: 18px; }
+.along-bar button:focus-visible { outline: 3px solid #3A5BFF; outline-offset: 2px; }
+.along-time { display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.along-time svg { width: 18px; height: 18px; }
+.phone.along .slide { padding-top: calc(80px + env(safe-area-inset-top)); }
