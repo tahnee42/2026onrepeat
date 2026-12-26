@@ -12,14 +12,14 @@
   const UI = {
     en: {
       eyebrow: '2026 · Best of', sub: '25 songs from my year, and why each one stuck.', start: 'Tap to start',
-      listen: 'Listen to the playlist on', otherApps: 'Apple Music, Deezer & more', songOf: (n, t) => `Song ${n} of ${t}`, why: (n) => `Why it’s #${n}`,
+      listen: 'Listen to the playlist on', tapPlay: 'Tap ▶ to hear the song', otherApps: 'Apple Music, Deezer & more', songOf: (n, t) => `Song ${n} of ${t}`, why: (n) => `Why it’s #${n}`,
       fact: 'Did you know?', next: 'Next slide', prev: 'Previous slide', outroTitle: 'That was my 2026.',
       outroSub: 'All 25 songs. Tap one to jump back to it.', again: 'Play it again', hint: 'Tap right for next, left for back. Hold to pause.',
       langLabel: 'Language', slide: 'slide', of: 'of', intro: 'Intro', list: 'The full list', artwork: 'artwork', whyLabel: 'why it’s here',
     },
     de: {
       eyebrow: '2026 · Best of', sub: '25 Songs aus meinem Jahr, und warum jeder einzelne hängen geblieben ist.', start: 'Tippen zum Starten',
-      listen: 'Die Playlist anhören auf', otherApps: 'Apple Music, Deezer & Co.', songOf: (n, t) => `Song ${n} von ${t}`, why: (n) => `Darum #${n}`,
+      listen: 'Die Playlist anhören auf', tapPlay: 'Tippe auf ▶ für den Song', otherApps: 'Apple Music, Deezer & Co.', songOf: (n, t) => `Song ${n} von ${t}`, why: (n) => `Darum #${n}`,
       fact: 'Wusstest du schon?', next: 'Nächste Folie', prev: 'Vorherige Folie', outroTitle: 'Das war mein 2026.',
       outroSub: 'Alle 25 Songs. Tippe einen an, um zu ihm zurückzuspringen.', again: 'Nochmal abspielen', hint: 'Rechts tippen: weiter, links: zurück. Gedrückt halten: Pause.',
       langLabel: 'Sprache', slide: 'Folie', of: 'von', intro: 'Intro', list: 'Die ganze Liste', artwork: 'Artwork', whyLabel: 'darum ist er dabei',
@@ -205,6 +205,12 @@
   player.wrap = document.createElement('div');
   player.wrap.className = 'player-wrap';
   player.wrap.innerHTML = '<div id="spotify-embed"></div>';
+  const tapHint = document.createElement('div');
+  tapHint.className = 'tap-hint'; tapHint.setAttribute('aria-hidden', 'true'); tapHint.innerHTML = '<span></span>';
+  phone.appendChild(tapHint);
+  // Some phones (iPhones above all) block music that starts without a tap inside the player.
+  // If the song doesn't start by itself, show a small hint pointing at the play button.
+  function showTapHint(on) { tapHint.firstChild.textContent = t().tapPlay; phone.classList.toggle('need-tap', !!on); }
   phone.appendChild(player.wrap);
   window.onSpotifyIframeApiReady = (api) => {
     api.createController(document.getElementById('spotify-embed'),
@@ -215,7 +221,7 @@
           if (!e || !e.data) return;
           player.paused = e.data.isPaused;
           if (e.data.duration) loaded();
-          if (!e.data.isPaused) player.want = null;               // it plays: wish fulfilled
+          if (!e.data.isPaused) { player.want = null; showTapHint(false); } // it plays: wish fulfilled
           else if (player.want === player.uri && e.data.duration) tryPlay(); // loaded but still paused: start it now
         });
         ctrl.addListener('ready', loaded);
@@ -230,7 +236,9 @@
     clearTimeout(player.playTimer);
     let tries = 0;
     const tick = () => {
-      if (player.want !== player.uri || !player.paused || ++tries > 8) return;
+      if (player.want !== player.uri || !player.paused) return;
+      if (++tries === 3) showTapHint(true);
+      if (tries > 8) return;
       tryPlay();
       player.playTimer = setTimeout(tick, 700);
     };
@@ -263,7 +271,7 @@
     } else if (entering && userTapped && player.paused && (show || player.want === uri)) {
       wantPlay();
     }
-    if (!uri) { player.want = null; try { player.ctrl.pause(); } catch (e) {} }
+    if (!uri) { player.want = null; showTapHint(false); if (!player.paused) { try { player.ctrl.pause(); } catch (e) {} } }
     player.wrap.classList.toggle('on', !!(show || showWhy));
     if (show || showWhy) {
       const card = els[current].querySelector(show ? '.title-card' : '.player-slot');
@@ -271,6 +279,8 @@
         player.wrap.style.left = card.offsetLeft + 'px';
         player.wrap.style.width = card.offsetWidth + 'px';
         player.wrap.style.top = (card.offsetTop + card.offsetHeight - 84 - els[current].scrollTop) + 'px';
+        tapHint.style.left = player.wrap.style.left; tapHint.style.width = player.wrap.style.width;
+        tapHint.style.top = (card.offsetTop + card.offsetHeight - 84 - els[current].scrollTop - 50) + 'px';
       }
     }
   }

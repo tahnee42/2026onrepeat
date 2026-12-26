@@ -381,3 +381,15 @@ button { font-family: inherit; }
 .phone.player-loading .player-wrap { opacity: 0; }
 .phone.has-player.player-loading .art-slide .title-card { visibility: visible; }
 .phone.has-player.player-loading .why .player-slot > * { visibility: visible; }
+
+/* Hint above the player when the phone blocked autoplay */
+.tap-hint { position: absolute; z-index: 7; display: flex; justify-content: flex-end; pointer-events: none; visibility: hidden; }
+.tap-hint span {
+  position: relative; background: #1A1A1A; color: #FFFFFF; font: 700 14px/1.2 'Bricolage Grotesque', system-ui, sans-serif;
+  padding: 8px 12px; border-radius: 12px; white-space: nowrap; margin-right: 6px;
+}
+.tap-hint span::after { content: ''; position: absolute; right: 18px; top: 100%; border: 8px solid transparent; border-top-color: #1A1A1A; }
+.phone.need-tap .player-wrap.on ~ .tap-hint, .phone.need-tap .tap-hint { visibility: visible; animation: hintBob 1.2s ease-in-out infinite; }
+.phone:not(.has-player) .tap-hint, .phone.player-loading .tap-hint { visibility: hidden !important; }
+@keyframes hintBob { 50% { transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .phone.need-tap .tap-hint { animation: none; } }

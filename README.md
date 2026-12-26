@@ -25,3 +25,7 @@ To change a text, edit `songs.js`. To view it locally, open `index.html` in a br
 - Every slide has its own link, like `#slide-5`.
 - **EN / DE:** switch the language on the first or last slide. Add `?lang=de` to the link to open it in German.
 - **Music:** each artwork slide has a Spotify player. The song starts when you open its slide and keeps playing on its story slide.
+
+## Updating
+
+Run `./bump.sh` before each commit. It raises the version in `version.json` and `index.html`, so visitors with an older copy reload the newest files automatically.

@@ -6,11 +6,28 @@
   <title>2026, On Repeat</title>
   <meta name="description" content="25 songs from my year, and why each one stuck.">
   <meta name="theme-color" content="#FFD23F">
+  <meta http-equiv="Cache-Control" content="no-cache">
+  <script>
+    // Always show the newest version: compare with version.json (never cached) and reload if this page is older.
+    window.SITE_VERSION = '17';
+    (function () {
+      try {
+        fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+          if (!j || !j.v || j.v === window.SITE_VERSION) return;
+          var key = 'reloaded-for-' + j.v;
+          if (sessionStorage.getItem(key)) return; // never loop
+          sessionStorage.setItem(key, '1');
+          var p = new URLSearchParams(location.search); p.set('v', j.v);
+          location.replace(location.pathname + '?' + p.toString() + location.hash);
+        }).catch(function () {});
+      } catch (e) {}
+    })();
+  </script>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=16">
+  <link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
   <main class="stage">
@@ -22,9 +39,9 @@
     <p class="hint">Tap right for next, left for back. Hold to pause.</p>
   </main>
   <noscript><p class="noscript">This page needs JavaScript to show the slides.</p></noscript>
-  <script src="art.js?v=16"></script>
-  <script src="songs.js?v=16"></script>
-  <script src="app.js?v=16"></script>
+  <script src="art.js?v=17"></script>
+  <script src="songs.js?v=17"></script>
+  <script src="app.js?v=17"></script>
   <script src="https://open.spotify.com/embed/iframe-api/v1" async></script>
 </body>
 </html>
